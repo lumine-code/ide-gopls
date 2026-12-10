@@ -64,9 +64,8 @@ jobs:
           go install golang.org/x/tools/gopls@v${GOPLS_VERSION}
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - name: Install Linux build dependencies
-        run: |
-          sudo apt-get update || true
-          sudo apt-get install -y xvfb libx11-dev libxkbfile-dev libsecret-1-dev
+        working-directory: lumine
+        run: node script/install-headless-dependencies.js xvfb libx11-dev libxkbfile-dev libsecret-1-dev
       - name: Use HTTPS for public Git dependencies
         run: git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
       - name: Install adapter dependencies

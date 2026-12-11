@@ -1,27 +1,25 @@
-const { serverContext, installContext } = require("./helpers/server-resolver");
+const { findOnPath, installContext, serverContext } = require("./helpers/server-resolver");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { findOnPath } = require("./helpers/server-resolver");
 const { LiveLspClient } = require("./helpers/live-lsp-client");
 const { createProject } = require("./helpers/project");
 const { exerciseServer } = require("./helpers/exercise-server");
 
-const serverPath = process.env.GOPLS_PATH || findOnPath("gopls");
-if (process.env.REQUIRE_GOPLS && !serverPath)
-  throw new Error("CI requires a real gopls executable.");
-const liveSuite = serverPath ? describe : () => {};
-
-liveSuite("ide-gopls real gopls protocol", () => {
-  let rootPath, client, edge, timeout;
-  beforeAll(() => {
+describe("ide-gopls real gopls protocol", () => {
+  let serverPath, rootPath, client, edge, timeout;
+  beforeAll(async () => {
     timeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
     jasmine.DEFAULT_TIMEOUT_INTERVAL = 120000;
+    serverPath = process.env.GOPLS_PATH || (await findOnPath("gopls"));
+    if (process.env.REQUIRE_GOPLS && !serverPath)
+      throw new Error("CI requires a real gopls executable.");
   });
   afterAll(() => {
     jasmine.DEFAULT_TIMEOUT_INTERVAL = timeout;
   });
   beforeEach(async () => {
+    if (!serverPath) pending("gopls is unavailable");
     jasmine.useRealClock();
     rootPath = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), "ide-gopls-live-"));
     const main = (await lumine.packages.activatePackage("ide-gopls")).mainModule;
@@ -36,6 +34,7 @@ liveSuite("ide-gopls real gopls protocol", () => {
     });
   });
   afterEach(async () => {
+    if (!serverPath) return;
     await client.stop();
     edge.dispose();
     lumine.config.unset("ide-gopls.serverPath");
@@ -57,7 +56,7 @@ liveSuite("ide-gopls real gopls protocol", () => {
 
   it("builds and launches a managed copy with the configured Go SDK", async () => {
     const fixture = createProject(rootPath);
-    const goPath = process.env.GO_PATH || findOnPath("go");
+    const goPath = process.env.GO_PATH || (await findOnPath("go"));
     expect(goPath).toBeTruthy();
     const currentServer = require("../lib/server");
     const storagePath = path.join(rootPath, "managed");

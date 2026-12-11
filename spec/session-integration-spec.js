@@ -4,8 +4,6 @@ const path = require("node:path");
 const { createProject, position } = require("./helpers/project");
 const { findOnPath } = require("./helpers/server-resolver");
 
-const serverPath = process.env.GOPLS_PATH || findOnPath("gopls");
-const liveSuite = serverPath ? describe : () => {};
 const until = async (check, label) => {
   const deadline = Date.now() + 90000;
   while (Date.now() < deadline) {
@@ -16,16 +14,18 @@ const until = async (check, label) => {
   throw new Error(`${label} timed out`);
 };
 
-liveSuite("ide-gopls real editor routing", () => {
-  let rootPath, editor, previousPaths, previousTimeout, service;
-  beforeAll(() => {
+describe("ide-gopls real editor routing", () => {
+  let serverPath, rootPath, editor, previousPaths, previousTimeout, service;
+  beforeAll(async () => {
     previousTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
     jasmine.DEFAULT_TIMEOUT_INTERVAL = 120000;
+    serverPath = process.env.GOPLS_PATH || (await findOnPath("gopls"));
   });
   afterAll(() => {
     jasmine.DEFAULT_TIMEOUT_INTERVAL = previousTimeout;
   });
   beforeEach(async () => {
+    if (!serverPath) pending("gopls is unavailable");
     jasmine.useRealClock();
     previousPaths = lumine.project.getPaths();
     rootPath = fs.mkdtempSync(
@@ -38,6 +38,7 @@ liveSuite("ide-gopls real editor routing", () => {
     service = lumine.packages.getActivePackage("ide").mainModule.provideIde();
   });
   afterEach(async () => {
+    if (!serverPath) return;
     editor?.destroy();
     await lumine.packages.deactivatePackage("ide-gopls");
     await lumine.packages.deactivatePackage("ide");

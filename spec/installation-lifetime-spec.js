@@ -140,7 +140,7 @@ describe("Go installation lifetime", () => {
 
   it("waits for a real canceled build process to release staging", async () => {
     const server = require("../lib/server");
-    const node = require("./helpers/server-resolver").findOnPath("node");
+    const node = await require("./helpers/server-resolver").findOnPath("node");
     expect(node).not.toBeNull();
     const sdk = path.join(directory, process.platform === "win32" ? "go.exe" : "go");
     const marker = path.join(directory, "started.json");

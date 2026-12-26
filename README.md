@@ -36,6 +36,10 @@ Open the folder containing `go.mod` or `go.work` as a project, then open a Go fi
 - `ide`: consumed to register and configure the Go language server.
 - `background-tips.provider`: provided to background-tips to describe Go navigation and refactoring.
 
+## Testing
+
+The managed installation test downloads and installs gopls with the Go SDK in a temporary directory. Set `LUMINE_TEST_MANAGED_INSTALL=1` when running `npm test` locally to include it. The integration workflow enables this test with `REQUIRE_GOPLS`.
+
 ## Contributing
 
 Got ideas to make this package better, found a bug, or want to help add new features? Just drop your thoughts on GitHub. Any feedback is welcome!

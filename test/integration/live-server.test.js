@@ -69,7 +69,14 @@ describe("ide-gopls real gopls protocol", () => {
 
   it(
     "builds and launches a managed copy with the configured Go SDK",
-    { timeout: 120000 },
+    {
+      timeout: 120000,
+      skip:
+        !process.env.CI &&
+        !process.env.REQUIRE_GOPLS &&
+        process.env.LUMINE_TEST_MANAGED_INSTALL !== "1" &&
+        "Set LUMINE_TEST_MANAGED_INSTALL=1 to download and install gopls with the Go SDK.",
+    },
     async (t) => {
       if (!serverPath) return t.skip("gopls is unavailable");
       const fixture = createProject(rootPath);

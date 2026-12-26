@@ -175,14 +175,13 @@ class LiveLspClient {
     return this.notifications.filter((message) => message.method === method);
   }
 
-  async waitFor(check, label, timeout = 30000) {
-    const start = Date.now();
-    while (Date.now() - start < timeout) {
-      const value = await check();
-      if (value) return value;
-      await new Promise((resolve) => setTimeout(resolve, 25));
-    }
-    throw new Error(`${label} timed out; stderr: ${this.stderr}`);
+  waitFor(check, label, timeout = 30000) {
+    return globalThis.conditionPromise(
+      check,
+      () => label + "; stderr: " + this.stderr,
+      timeout,
+      25,
+    );
   }
 
   async stop() {

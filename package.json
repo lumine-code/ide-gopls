@@ -20,14 +20,15 @@
   "main": "./lib/main",
   "files": [
     "lib",
-    "spec"
+    "spec",
+    "test/integration"
   ],
   "specPackages": [
     "ide",
     "language-go"
   ],
   "scripts": {
-    "test": "lumine --test spec",
+    "test": "lumine --test test/integration",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

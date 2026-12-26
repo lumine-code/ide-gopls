@@ -8,8 +8,7 @@ const requestAt = (client, fixture, method, fragment, inside = 0, extra = {}) =>
     ...extra,
   });
 
-// Shared by Jasmine and the standalone development probe. Every assertion is
-// about an actual server reply; capabilities alone do not demonstrate routing.
+// The integration suite and standalone probe check actual server replies.
 const exerciseServer = async (client, fixture, capabilities) => {
   const results = [];
   const check = (name, condition) => {

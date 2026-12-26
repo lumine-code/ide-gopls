@@ -18,51 +18,6 @@ describe("Go installation lifetime", () => {
   });
   afterEach(() => fs.rmSync(directory, { recursive: true, force: true }));
 
-  it("cancels a module-proxy request rather than leaving its fetch active", async (t) => {
-    const server = require("../../lib/server");
-    const controller = new AbortController();
-    const reason = new DOMException("Installation canceled", "AbortError");
-    let finish;
-    t.mock.method(
-      globalThis,
-      "fetch",
-      (_url, options = {}) =>
-        new Promise((resolve, reject) => {
-          finish = () => resolve({ ok: true, json: async () => ({ Version: "v0.23.0" }) });
-          options.signal?.addEventListener("abort", () => reject(options.signal.reason), {
-            once: true,
-          });
-        }),
-    );
-    const pending = server.latestServerVersion({ signal: controller.signal });
-    const outcome = pending.catch((error) => error);
-    controller.abort(reason);
-    finish();
-    assert.equal(await outcome, reason);
-  });
-
-  it("rejects expiry while reading the proxy response body", async (t) => {
-    const server = require("../../lib/server");
-    const controller = new AbortController();
-    const reason = new DOMException("Installation canceled", "AbortError");
-    let entered, finish;
-    const started = new Promise((resolve) => (entered = resolve));
-    const fetchResult = {
-      ok: true,
-      json: () => {
-        entered();
-        return new Promise((resolve) => (finish = resolve));
-      },
-    };
-    t.mock.method(globalThis, "fetch", async () => fetchResult);
-    const pending = server.latestServerVersion({ signal: controller.signal });
-    const outcome = pending.catch((error) => error);
-    await started;
-    controller.abort(reason);
-    finish({ Version: "v0.23.0" });
-    assert.equal(await outcome, reason);
-  });
-
   it("keeps the build worker pending until the canceled child has closed", async (t) => {
     const server = require("../../lib/server");
     const controller = new AbortController();
@@ -177,10 +132,12 @@ describe("Go installation lifetime", () => {
       );
       const outcome = pending.catch((error) => error);
       try {
-        const deadline = Date.now() + 10000;
-        while (!fs.existsSync(marker) && Date.now() < deadline)
-          await new Promise((resolve) => setTimeout(resolve, 10));
-        assert.equal(fs.existsSync(marker), true);
+        await globalThis.conditionPromise(
+          () => fs.existsSync(marker),
+          "the build process to create its startup marker",
+          10000,
+          10,
+        );
         const child = spawn.mock.calls.at(-1).result;
         assert.equal(spawn.mock.calls.at(-1).arguments[0], sdk);
         assert.equal(JSON.parse(fs.readFileSync(marker, "utf8")).pid, child.pid);

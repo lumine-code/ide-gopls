@@ -6,15 +6,7 @@ const path = require("node:path");
 const { createProject, position } = require("../../spec/helpers/project");
 const { findOnPath } = require("../../spec/helpers/server-resolver");
 
-const until = async (check, label) => {
-  const deadline = Date.now() + 90000;
-  while (Date.now() < deadline) {
-    const value = await check();
-    if (value) return value;
-    await new Promise((resolve) => setTimeout(resolve, 25));
-  }
-  throw new Error(`${label} timed out`);
-};
+const until = (check, label) => globalThis.conditionPromise(check, label, 90000, 25);
 
 describe("ide-gopls real editor routing", () => {
   let serverPath, rootPath, editor, previousPaths, service;

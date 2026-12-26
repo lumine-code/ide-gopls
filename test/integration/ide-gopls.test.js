@@ -1,6 +1,5 @@
 const { describe, beforeEach, afterEach, it, mock } = require("node:test");
 const assert = require("node:assert/strict");
-const { isDeepStrictEqual } = require("node:util");
 const { serverContext, installContext } = require("../../spec/helpers/server-resolver");
 const fs = require("node:fs");
 const os = require("node:os");
@@ -141,11 +140,7 @@ describe("ide-gopls server discovery and installation", () => {
     assert.equal(invocation.options.env.GOSUMDB, "sum.golang.org");
     assert.equal(invocation.options.env.GONOSUMDB, "");
     assert.equal(invocation.options.shell, undefined);
-    assert.ok(
-      api.setServerInstallationStatus.mock.calls.some((call) =>
-        isDeepStrictEqual(call.arguments, ["installing"]),
-      ),
-    );
+    globalThis.assertCalledWith(api.setServerInstallationStatus, "installing");
   });
 
   it("preserves Go build failure details for the hub's install notification", async (t) => {

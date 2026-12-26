@@ -6,6 +6,7 @@ const os = require("node:os");
 const path = require("node:path");
 const childProcess = require("node:child_process");
 const { EventEmitter } = require("node:events");
+const { setImmediate: nextTurn } = require("node:timers/promises");
 const { installContext } = require("../../spec/helpers/server-resolver");
 
 describe("Go installation lifetime", () => {
@@ -24,9 +25,9 @@ describe("Go installation lifetime", () => {
     const reason = new DOMException("Installation canceled", "AbortError");
     const child = new EventEmitter();
     child.kill = mock.fn();
-    let entered, complete;
+    let complete;
     let callbackCalled = false;
-    const started = new Promise((resolve) => (entered = resolve));
+    const started = Promise.withResolvers();
     t.mock.method(childProcess, "execFile", (_command, _args, options, callback) => {
       complete = () => {
         callbackCalled = true;
@@ -40,7 +41,7 @@ describe("Go installation lifetime", () => {
         },
         { once: true },
       );
-      entered();
+      started.resolve();
       return child;
     });
     const pending = server.installServer(
@@ -63,9 +64,10 @@ describe("Go installation lifetime", () => {
         return error;
       },
     );
-    await started;
+    await started.promise;
     controller.abort(reason);
-    for (let tick = 0; tick < 20; tick++) await Promise.resolve();
+    // Let the abort callback finish without emitting the child’s close event.
+    await nextTurn();
     assert.equal(child.kill.mock.callCount(), 1);
     assert.equal(settled, false);
     if (!callbackCalled) complete();
